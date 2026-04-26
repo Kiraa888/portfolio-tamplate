@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elite Portfolio Builder | Ultimate Edition</title>
+  <style>
+    /* Builder UI Styles */
+    :root {
+      --bg-dark: #0f172a; --panel-bg: #1e293b; --text-main: #f8fafc; --text-muted: #94a3b8;
+      --accent: #3b82f6; --accent-hover: #2563eb; --border: #334155; --danger: #ef4444;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+    
+    /* Main Layout */
+    body { background-color: var(--bg-dark); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* Sidebar */
+    .builder-panel { width: 450px; background-color: var(--panel-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; z-index: 10; flex-shrink: 0; }
+    .panel-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .panel-header h1 { font-size: 1.2rem; font-weight: 600; flex-grow: 1; }
+    
+    .btn { border: none; padding: 0.5rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s; font-size: 0.85rem; }
+    .btn-primary { background-color: var(--accent); color: white; }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-danger-outline { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+    .btn-danger-outline:hover { background: var(--danger); color: white; }
+
+    .panel-content { padding: 1.5rem; overflow-y: auto; flex-grow: 1; }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    input[type="text"], input[type="email"], textarea { width: 100%; background-color: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main); padding: 0.75rem; border-radius: 6px; outline: none; transition: border-color 0.2s; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 100px; }
+    
+    .color-picker-wrapper { display: flex; align-items: center; gap: 1rem; }
+    input[type="color"] { -webkit-appearance: none; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; overflow: hidden; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    /* Theme Selector Grid */
+    .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .theme-card { border: 2px solid var(--border); border-radius: 8px; padding: 0.75rem; cursor: pointer; transition: all 0.2s; text-align: center; background: var(--bg-dark); }
+    .theme-card:hover { border-color: var(--text-muted); }
+    .theme-card.active { border-color: var(--accent); background: rgba(59, 130, 246, 0.1); }
+    .theme-preview-box { height: 60px; border-radius: 4px; margin-bottom: 0.5rem; border: 1px solid var(--border); }
+    .theme-luxury .theme-preview-box { background: linear-gradient(135deg, #09090b, #18181b); }
+    .theme-minimal .theme-preview-box { background: #ffffff; }
+    .theme-name { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    .theme-card.active .theme-name { color: var(--accent); }
+
+    /* Project Vault UI */
+    .project-entry { background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; }
+    .project-entry input { margin-bottom: 0.75rem; }
+    .btn-remove-project { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.8rem; font-weight: 500; margin-top: 0.5rem; }
+    .btn-outline { background: transparent; border: 1px dashed var(--border); color: var(--text-muted); width: 100%; padding: 0.75rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Preview Panel */
+    .preview-panel { flex-grow: 1; background-color: #000; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .preview-toolbar { padding: 1rem 2rem; background-color: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; justify-content: center; gap: 1rem; z-index: 2; }
+    .device-btn { background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-muted); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .device-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .iframe-container { flex-grow: 1; display: flex; justify-content: center; align-items: center; padding: 2rem; overflow: auto; transition: all 0.3s ease; }
+    #preview-frame { background-color: #ffffff; border: none; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
+    
+    /* Frame sizing modes */
+    .iframe-container.mobile-mode #preview-frame { width: 375px; height: 812px; border-radius: 30px; border: 12px solid #1e293b; flex-shrink: 0; }
+    .iframe-container.desktop-mode #preview-frame { width: 100%; height: 100%; border-radius: 8px; min-width: 800px; }
+
+    /* --- RESPONSIVE BUILDER APP UI --- */
+    @media (max-width: 1024px) {
+      body { flex-direction: column; }
+      
+      .builder-panel { 
+        width: 100%; 
+        height: 55vh; /* Takes top half of screen */
+        border-right: none; 
+        border-bottom: 1px solid var(--border); 
+      }
+      
+      .preview-panel { 
+        height: 45vh; /* Takes bottom half of screen */
+        width: 100%;
+      }
+      
+      /* Scale the mobile preview down so it fits on tablet/mobile screens */
+      .iframe-container.mobile-mode #preview-frame {
+        transform: scale(0.65);
+      }
+      
+      /* Make desktop preview scrollable horizontally on small screens */
+      .iframe-container.desktop-mode {
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .theme-grid { grid-template-columns: 1fr; }
+      .iframe-container.mobile-mode #preview-frame {
+        transform: scale(0.5); /* Scale down further for very small phones */
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="builder-panel">
+    <div class="panel-header">
+      <h1>Builder</h1>
+      <button class="btn btn-danger-outline" id="btn-reset" title="Clear all data">Reset</button>
+      <button class="btn btn-primary" id="btn-export">Export</button>
+    </div>
+    
+    <div class="panel-content" id="form-container">
+      
+      <div class="form-group">
+        <label>Theme Architecture</label>
+        <div class="theme-grid">
+          <div class="theme-card theme-luxury active" data-theme="luxuryDark">
+            <div class="theme-preview-box"></div>
+            <div class="theme-name">Premium Dark</div>
+          </div>
+          <div class="theme-card theme-minimal" data-theme="minimalLight">
+            <div class="theme-preview-box"></div>
+            <div class="theme-name">Studio Light</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="input-color">Brand Accent Color</label>
+        <div class="color-picker-wrapper">
+          <input type="color" id="input-color" value="#d4af37">
+          <span id="color-hex" style="color: var(--text-muted); font-family: monospace;">#d4af37</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="input-name">Full Name</label>
+        <input type="text" id="input-name" value="Animesh Bauri">
+      </div>
+      <div class="form-group">
+        <label for="input-bio">Professional Bio</label>
+        <textarea id="input-bio">Full-stack web developer and UI/UX designer with 1.5+ years of experience building scalable applications and premium digital experiences.</textarea>
+      </div>
+      <div class="form-group">
+        <label for="input-email">Contact Email</label>
+        <input type="email" id="input-email" value="contact@example.com">
+      </div>
+      <div class="form-group">
+        <label for="input-skills">Tech Stack (Comma separated)</label>
+        <input type="text" id="input-skills" value="HTML5, CSS3, JavaScript, UI/UX Design, React, Node.js">
+      </div>
+      <div class="form-group">
+        <label style="border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 1rem;">Project Deployments</label>
+        <div id="projects-container"></div>
+        <button class="btn-outline" id="btn-add-project">+ Add Project</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="preview-panel">
+    <div class="preview-toolbar">
+      <button class="device-btn active" data-view="desktop">Desktop</button>
+      <button class="device-btn" data-view="mobile">Mobile</button>
+    </div>
+    <div class="iframe-container desktop-mode" id="iframe-wrapper">
+      <iframe id="preview-frame"></iframe>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * 1. CORE UTILITIES (Security & Modularity)
+     */
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[tag] || tag));
+    }
+
+    // XSS Protection for URLs
+    function sanitizeURL(url) {
+      try {
+        const parsed = new URL(url);
+        return ['http:', 'https:', 'mailto:'].includes(parsed.protocol) ? url : '#';
+      } catch {
+        return url.startsWith('#') || url.startsWith('/') ? escapeHTML(url) : '#';
+      }
+    }
+
+    const renderSkills = (skills, tagClass) => {
+      if (!skills || skills.length === 0) return '';
+      return skills.map(s => `<span class="${tagClass}">${escapeHTML(s)}</span>`).join('');
+    };
+
+    const renderProjects = (projects, cardRendererFn) => {
+      if (!projects || projects.length === 0) return `<p style="grid-column: 1 / -1; text-align: center; color: #888; padding: 4rem; border: 1px dashed #ccc; border-radius: 12px;">No projects deployed yet.</p>`;
+      return projects.map(cardRendererFn).join('');
+    };
+
+    /**
+     * 2. STATE MANAGEMENT
+     */
+    const DEFAULT_STATE = {
+      theme: 'luxuryDark',
+      data: {
+        name: 'Animesh Bauri',
+        bio: 'Full-stack web developer and UI/UX designer with 1.5+ years of experience building scalable applications and premium digital experiences.',
+        email: 'contact@example.com',
+        accentColor: '#d4af37',
+        skills: ['HTML5', 'CSS3', 'JavaScript', 'UI/UX Design', 'React', 'Node.js'],
+        projects: [
+          { id: 1, title: "LUXORA", description: "Premium e-commerce platform featuring high-end UI/UX design and scalable architecture.", link: "#", imageUrl: "" },
+          { id: 2, title: "Enterprise Kanban", description: "Multi-functional task management board developed for streamlined team workflows.", link: "#", imageUrl: "" }
+        ]
+      }
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const STORAGE_KEY = 'portfolio_builder_ultimate';
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { appState = JSON.parse(saved); syncUIWithState(); } 
+        catch (e) { console.error("Parse fail."); resetState(); }
+      }
+    }
+
+    function resetState() {
+      if(confirm("Are you sure you want to clear all data? This cannot be undone.")) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    /**
+     * 3. THEME REGISTRY
+     */
+    const themes = {
+      luxuryDark: (data) => {
+        const skillsHTML = renderSkills(data.skills, 'skill-tag');
+        const projectsHTML = renderProjects(data.projects, p => `
+          <article class="project-card">
+            <div class="project-image-wrapper">
+              <img src="${escapeHTML(p.imageUrl) || 'https://via.placeholder.com/800x500/18181b/d4af37?text=Visual+Pending'}" alt="${escapeHTML(p.title)}">
+            </div>
+            <div class="project-content">
+              <h3 class="project-title">${escapeHTML(p.title) || 'Untitled'}</h3>
+              <p class="project-desc">${escapeHTML(p.description) || 'Description pending.'}</p>
+              <a href="${sanitizeURL(p.link)}" target="_blank" class="project-link">View Initiative <span class="arrow">→</span></a>
+            </div>
+          </article>
+        `);
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHTML(data.name)} | Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root { --accent: ${escapeHTML(data.accentColor)}; --bg: #09090b; --surface: rgba(20, 20, 23, 0.4); --text-1: #fafafa; --text-2: #a1a1aa; --border: rgba(255, 255, 255, 0.05); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); background-image: radial-gradient(circle at 50% 0%, #18181b 0%, var(--bg) 80%); color: var(--text-1); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 5%; }
+    section { padding: 8rem 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+    .hero { min-height: 90vh; display: flex; flex-direction: column; justify-content: center; border-bottom: none; }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(3.5rem, 8vw, 7rem); font-weight: 400; line-height: 1.05; letter-spacing: -2px; margin-bottom: 2rem; }
+    .hero p { color: var(--text-2); font-size: 1.25rem; max-width: 550px; font-weight: 300; line-height: 1.9; letter-spacing: 0.5px; }
+    .section-title { font-family: 'Playfair Display', serif; font-size: 2.75rem; font-weight: 400; margin-bottom: 4rem; letter-spacing: -1px; }
+    .section-title span { color: var(--accent); font-style: italic; }
+    .skills-container { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .skill-tag { border: 1px solid var(--border); padding: 0.6rem 1.8rem; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; border-radius: 100px; transition: all 0.4s ease; backdrop-filter: blur(5px); }
+    .skill-tag:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 25%, transparent); transform: translateY(-2px); }
+    .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 3rem; }
+    .project-card { background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease; }
+    .project-card:hover { transform: translateY(-8px); border-color: color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
+    .project-image-wrapper { height: 260px; overflow: hidden; border-bottom: 1px solid var(--border); position: relative; }
+    .project-image-wrapper img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) brightness(0.8); transition: filter 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+    .project-card:hover .project-image-wrapper img { filter: grayscale(0%) brightness(1); transform: scale(1.08); }
+    .project-content { padding: 2.5rem; }
+    .project-title { font-family: 'Playfair Display', serif; font-size: 1.75rem; margin-bottom: 1rem; font-weight: 400; }
+    .project-desc { color: var(--text-2); font-size: 1rem; line-height: 1.8; margin-bottom: 2.5rem; }
+    .project-link { display: inline-flex; align-items: center; color: var(--accent); text-decoration: none; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 2px; font-weight: 500; }
+    .footer { padding: 8rem 0 6rem; text-align: center; }
+    .contact-btn { display: inline-block; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); color: var(--text-1); padding: 1.2rem 3.5rem; text-decoration: none; text-transform: uppercase; letter-spacing: 2px; font-size: 0.85rem; border-radius: 100px; transition: all 0.5s; }
+    .contact-btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 40%, transparent); }
+    @media (max-width: 768px) { .hero h1 { font-size: 3.5rem; } section { padding: 5rem 0; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <h1>${escapeHTML(data.name)}</h1>
+      <p>${escapeHTML(data.bio)}</p>
+    </section>
+    <section class="skills-section">
+      <h2 class="section-title">Core <span>Competencies</span></h2>
+      <div class="skills-container">${skillsHTML}</div>
+    </section>
+    <section class="projects-section">
+      <h2 class="section-title">Selected <span>Works</span></h2>
+      <div class="projects-grid">${projectsHTML}</div>
+    </section>
+  </main>
+  <footer class="footer">
+    <a href="mailto:${sanitizeURL(data.email)}" class="contact-btn">Initiate Dialogue</a>
+  </footer>
+</body>
+</html>`;
+      },
+
+      minimalLight: (data) => {
+        const skillsHTML = renderSkills(data.skills, 'pill');
+        const projectsHTML = renderProjects(data.projects, p => `
+          <div class="card">
+            <img src="${escapeHTML(p.imageUrl) || 'https://via.placeholder.com/800x500/f3f4f6/9ca3af?text=No+Image'}" alt="${escapeHTML(p.title)}">
+            <div class="card-body">
+              <h3>${escapeHTML(p.title) || 'Untitled'}</h3>
+              <p>${escapeHTML(p.description) || 'Brief description goes here.'}</p>
+              <a href="${sanitizeURL(p.link)}" target="_blank" class="link">Explore &rarr;</a>
+            </div>
+          </div>
+        `);
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHTML(data.name)} - Design & Code</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --accent: ${escapeHTML(data.accentColor)}; --bg: #ffffff; --text: #111827; --text-light: #6b7280; --border: #e5e7eb; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 2rem; }
+    
+    header { padding: 8rem 0 4rem; }
+    h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 600; letter-spacing: -1.5px; margin-bottom: 1.5rem; line-height: 1.1; }
+    .bio { color: var(--text-light); font-size: 1.25rem; max-width: 600px; margin-bottom: 3rem; }
+    
+    .pill-container { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill { background: #f9fafb; border: 1px solid var(--border); color: var(--text); padding: 0.4rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 500; }
+    
+    section { padding: 4rem 0; }
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 2rem; letter-spacing: -0.5px; }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 3rem; }
+    .card { display: flex; flex-direction: column; gap: 1rem; }
+    .card img { width: 100%; height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); transition: transform 0.3s ease; }
+    .card:hover img { transform: translateY(-4px); }
+    .card h3 { font-size: 1.25rem; font-weight: 600; }
+    .card p { color: var(--text-light); font-size: 0.95rem; }
+    .link { color: var(--accent); text-decoration: none; font-weight: 500; display: inline-block; margin-top: auto; }
+    .link:hover { text-decoration: underline; }
+    
+    footer { padding: 6rem 0 4rem; border-top: 1px solid var(--border); margin-top: 4rem; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: var(--text); color: var(--bg); padding: 0.75rem 1.5rem; border-radius: 6px; text-decoration: none; font-weight: 500; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>${escapeHTML(data.name)}</h1>
+      <p class="bio">${escapeHTML(data.bio)}</p>
+      <div class="pill-container">${skillsHTML}</div>
+    </header>
+    <section>
+      <h2>Selected Projects</h2>
+      <div class="grid">${projectsHTML}</div>
+    </section>
+    <footer>
+      <p style="color: var(--text-light); font-size: 0.9rem;">© ${new Date().getFullYear()} Portfolio</p>
+      <a href="mailto:${sanitizeURL(data.email)}" class="btn">Get in touch</a>
+    </footer>
+  </div>
+</body>
+</html>`;
+      }
+    };
+
+    /**
+     * 4. DOM & EVENT BINDINGS
+     */
+    const els = {
+      color: document.getElementById('input-color'), colorHex: document.getElementById('color-hex'),
+      name: document.getElementById('input-name'), bio: document.getElementById('input-bio'),
+      email: document.getElementById('input-email'), skills: document.getElementById('input-skills'),
+      projectsContainer: document.getElementById('projects-container'),
+      btnAddProject: document.getElementById('btn-add-project'), btnExport: document.getElementById('btn-export'),
+      btnReset: document.getElementById('btn-reset'), themeCards: document.querySelectorAll('.theme-card'),
+      iframe: document.getElementById('preview-frame'), iframeWrapper: document.getElementById('iframe-wrapper'),
+      deviceBtns: document.querySelectorAll('.device-btn')
+    };
+
+    let previewTimeout;
+
+    function init() {
+      loadState();
+      renderProjectInputs();
+      updatePreview();
+      
+      els.themeCards.forEach(card => {
+        card.addEventListener('click', (e) => {
+          els.themeCards.forEach(c => c.classList.remove('active'));
+          const target = e.currentTarget;
+          target.classList.add('active');
+          appState.theme = target.dataset.theme;
+          debouncedPreview();
+        });
+      });
+
+      els.color.addEventListener('input', (e) => { els.colorHex.textContent = e.target.value; handleInput(); });
+      ['name', 'bio', 'email', 'skills'].forEach(key => els[key].addEventListener('input', handleInput));
+      
+      els.projectsContainer.addEventListener('input', handleProjectUpdate);
+      els.projectsContainer.addEventListener('click', handleProjectAction);
+      els.projectsContainer.addEventListener('change', handleImageUpload);
+      els.btnAddProject.addEventListener('click', () => {
+        appState.data.projects.push({ id: Date.now(), title: "", description: "", link: "", imageUrl: "" });
+        renderProjectInputs();
+        debouncedPreview();
+      });
+
+      els.deviceBtns.forEach(btn => btn.addEventListener('click', toggleDeviceView));
+      els.btnExport.addEventListener('click', exportHTML);
+      els.btnReset.addEventListener('click', resetState);
+    }
+
+    function syncUIWithState() {
+      els.themeCards.forEach(c => c.classList.toggle('active', c.dataset.theme === appState.theme));
+      els.color.value = appState.data.accentColor;
+      els.colorHex.textContent = appState.data.accentColor;
+      els.name.value = appState.data.name;
+      els.bio.value = appState.data.bio;
+      els.email.value = appState.data.email;
+      els.skills.value = appState.data.skills.join(', ');
+    }
+
+    function handleInput() {
+      appState.data.accentColor = els.color.value;
+      appState.data.name = els.name.value;
+      appState.data.bio = els.bio.value;
+      appState.data.email = els.email.value;
+      appState.data.skills = els.skills.value.split(',').map(s => s.trim()).filter(s => s.length > 0);
+      debouncedPreview();
+    }
+
+    function debouncedPreview() {
+      clearTimeout(previewTimeout);
+      previewTimeout = setTimeout(() => { updatePreview(); saveState(); }, 300);
+    }
+
+    function updatePreview() {
+      els.iframe.srcdoc = themes[appState.theme](appState.data);
+    }
+
+    /**
+     * 5. PROJECT RENDERING & CANVAS COMPRESSION
+     */
+    function renderProjectInputs() {
+      if (appState.data.projects.length === 0) {
+        els.projectsContainer.innerHTML = `<div style="text-align:center; padding: 2rem; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 6px; margin-bottom: 1rem;">No projects. Add one below.</div>`;
+        return;
+      }
+      els.projectsContainer.innerHTML = appState.data.projects.map((proj, index) => `
+        <div class="project-entry" data-index="${index}">
+          <input type="text" class="proj-title" placeholder="Project Title" value="${escapeHTML(proj.title)}">
+          <input type="text" class="proj-desc" placeholder="Brief Description" value="${escapeHTML(proj.description)}">
+          <input type="text" class="proj-link" placeholder="URL (e.g., https://...)" value="${escapeHTML(proj.link)}">
+          <input type="file" class="proj-img" accept="image/*" style="font-size: 0.8rem; color: var(--text-muted);">
+          <button class="btn-remove-project" data-action="remove">Remove Project</button>
+        </div>
+      `).join('');
+    }
+
+    function handleProjectUpdate(e) {
+      if (e.target.tagName !== 'INPUT' || e.target.type === 'file') return;
+      const index = Number(e.target.closest('.project-entry').dataset.index);
+      if (e.target.classList.contains('proj-title')) appState.data.projects[index].title = e.target.value;
+      if (e.target.classList.contains('proj-desc')) appState.data.projects[index].description = e.target.value;
+      if (e.target.classList.contains('proj-link')) appState.data.projects[index].link = e.target.value;
+      debouncedPreview();
+    }
+
+    function handleProjectAction(e) {
+      if (e.target.dataset.action === 'remove') {
+        const index = Number(e.target.closest('.project-entry').dataset.index);
+        appState.data.projects.splice(index, 1);
+        renderProjectInputs();
+        debouncedPreview();
+      }
+    }
+
+    // Canvas API Compression for LocalStorage safety
+    function handleImageUpload(e) {
+      if (!e.target.classList.contains('proj-img')) return;
+      const index = Number(e.target.closest('.project-entry').dataset.index);
+      const file = e.target.files[0];
+      
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 800; // Compress constraint
+            const scaleSize = MAX_WIDTH / img.width;
+            canvas.width = MAX_WIDTH;
+            canvas.height = img.height * scaleSize;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            
+            // Export as JPEG at 70% quality to save massive space
+            appState.data.projects[index].imageUrl = canvas.toDataURL('image/jpeg', 0.7);
+            debouncedPreview();
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    /**
+     * 6. UI & EXPORT
+     */
+    function toggleDeviceView(e) {
+      els.deviceBtns.forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      els.iframeWrapper.className = `iframe-container ${e.target.dataset.view}-mode`;
+    }
+
+    function exportHTML() {
+      const htmlContent = themes[appState.theme](appState.data);
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `portfolio-${appState.theme}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>
+bi
